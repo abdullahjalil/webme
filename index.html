@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="./css/style.css" />
+    <title>Web Editor with Beautifier</title>
+    <style>
+      .editor-section {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        margin-bottom: 1rem;
+      }
+
+      .editor-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+      }
+
+      .format-btn {
+        background: #0078d4;
+        color: white;
+        border: none;
+        padding: 0.4rem 0.8rem;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.85rem;
+        transition: background-color 0.2s;
+      }
+
+      .format-btn:hover {
+        background: #106ebe;
+      }
+
+      .format-btn:active {
+        background: #005a9e;
+      }
+
+      .editor-textarea {
+        flex: 1;
+        width: 100%;
+        resize: none;
+        font-family: "Courier New", monospace;
+        font-size: 14px;
+        line-height: 1.4;
+        padding: 0.5rem;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+      }
+
+      .editor-textarea:focus {
+        outline: none;
+        border-color: #0078d4;
+        box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.2);
+      }
+    </style>
+  </head>
+  <body>
+    <div style="display: flex; gap: 2rem; height: 90vh; padding: 1rem">
+      <div style="flex: 1; display: flex; flex-direction: column">
+        <!-- HTML Editor -->
+        <div class="editor-section">
+          <div class="editor-header">
+            <label for="html-editor"><strong>HTML Editor</strong></label>
+            <button class="format-btn" onclick="formatHTML()">
+              Format HTML
+            </button>
+          </div>
+          <textarea
+            id="html-editor"
+            class="editor-textarea"
+            placeholder="Type HTML here..."
+          ></textarea>
+        </div>
+
+        <!-- CSS Editor -->
+        <div class="editor-section">
+          <div class="editor-header">
+            <label for="css-editor"><strong>CSS Editor</strong></label>
+            <button class="format-btn" onclick="formatCSS()">Format CSS</button>
+          </div>
+          <textarea
+            id="css-editor"
+            class="editor-textarea"
+            placeholder="Type CSS here..."
+          ></textarea>
+        </div>
+
+        <!-- JavaScript Editor -->
+        <div class="editor-section">
+          <div class="editor-header">
+            <label for="js-editor"><strong>JavaScript Editor</strong></label>
+            <button class="format-btn" onclick="formatJS()">Format JS</button>
+          </div>
+          <textarea
+            id="js-editor"
+            class="editor-textarea"
+            placeholder="Type JavaScript here..."
+          ></textarea>
+        </div>
+      </div>
+
+      <div style="flex: 1; display: flex; flex-direction: column">
+        <label style="margin-bottom: 0.5rem"
+          ><strong>Live Preview</strong></label
+        >
+        <iframe
+          id="live-preview"
+          style="
+            flex: 1;
+            width: 100%;
+            border: 1px solid #ccc;
+            background: #fff;
+            border-radius: 4px;
+          "
+        ></iframe>
+      </div>
+    </div>
+
+    <script>
+      const htmlEditor = document.getElementById("html-editor");
+      const cssEditor = document.getElementById("css-editor");
+      const jsEditor = document.getElementById("js-editor");
+      const livePreview = document.getElementById("live-preview");
+
+      function updatePreview() {
+        const html = htmlEditor.value;
+        const css = `<style>${cssEditor.value}</style>`;
+        const js = `<script>${jsEditor.value}<\/script>`;
+        livePreview.srcdoc = css + html + js;
+      }
+
+      htmlEditor.addEventListener("input", updatePreview);
+      cssEditor.addEventListener("input", updatePreview);
+      jsEditor.addEventListener("input", updatePreview);
+
+      // HTML Formatter
+      function formatHTML() {
+        const html = htmlEditor.value;
+        try {
+          const formatted = beautifyHTML(html);
+          htmlEditor.value = formatted;
+          updatePreview();
+        } catch (error) {
+          console.error("HTML formatting error:", error);
+        }
+      }
+
+      // CSS Formatter
+      function formatCSS() {
+        const css = cssEditor.value;
+        try {
+          const formatted = beautifyCSS(css);
+          cssEditor.value = formatted;
+          updatePreview();
+        } catch (error) {
+          console.error("CSS formatting error:", error);
+        }
+      }
+
+      // JavaScript Formatter
+      function formatJS() {
+        const js = jsEditor.value;
+        try {
+          const formatted = beautifyJS(js);
+          jsEditor.value = formatted;
+          updatePreview();
+        } catch (error) {
+          console.error("JavaScript formatting error:", error);
+        }
+      }
+
+      // HTML Beautifier
+      function beautifyHTML(html) {
+        let formatted = html.replace(/></g, ">\n<");
+        let indent = 0;
+        const lines = formatted.split("\n");
+        const result = [];
+
+        const selfClosingTags = [
+          "area",
+          "base",
+          "br",
+          "col",
+          "embed",
+          "hr",
+          "img",
+          "input",
+          "link",
+          "meta",
+          "param",
+          "source",
+          "track",
+          "wbr",
+        ];
+
+        for (let line of lines) {
+          line = line.trim();
+          if (!line) continue;
+
+          // Check if it's a closing tag
+          if (line.startsWith("</")) {
+            indent = Math.max(0, indent - 1);
+          }
+
+          // Add indentation
+          result.push(" ".repeat(indent) + line);
+
+          // Check if it's an opening tag (not self-closing)
+          if (
+            line.startsWith("<") &&
+            !line.startsWith("</") &&
+            !line.endsWith("/>")
+          ) {
+            const tagMatch = line.match(/<(\w+)/);
+            if (
+              tagMatch &&
+              !selfClosingTags.includes(tagMatch[1].toLowerCase()) &&
+              !line.includes("</" + tagMatch[1])
+            ) {
+              indent++;
+            }
+          }
+        }
+
+        return result.join("\n");
+      }
+
+      // CSS Beautifier
+      function beautifyCSS(css) {
+        // Remove extra whitespace and normalize
+        css = css.replace(/\s*{\s*/g, " {\n");
+        css = css.replace(/;\s*/g, ";\n");
+        css = css.replace(/}\s*/g, "}\n\n");
+        css = css.replace(/,\s*/g, ",\n");
+
+        const lines = css.split("\n");
+        const result = [];
+        let indent = 0;
+
+        for (let line of lines) {
+          line = line.trim();
+          if (!line) continue;
+
+          if (line.includes("{")) {
+            result.push(" ".repeat(indent) + line);
+            indent++;
+          } else if (line === "}") {
+            indent = Math.max(0, indent - 1);
+            result.push(" ".repeat(indent) + line);
+          } else {
+            result.push(" ".repeat(indent) + line);
+          }
+        }
+
+        return result.join("\n").replace(/\n{3,}/g, "\n\n");
+      }
+
+      // JavaScript Beautifier
+      function beautifyJS(js) {
+        // Basic JavaScript formatting
+        let formatted = js;
+
+        // Add newlines after semicolons and braces
+        formatted = formatted.replace(/;(?!\s*$)/g, ";\n");
+        formatted = formatted.replace(/{(?!\s*$)/g, "{\n");
+        formatted = formatted.replace(/}(?!\s*$)/g, "}\n");
+
+        // Handle function declarations
+        formatted = formatted.replace(/function\s+(\w+)\s*\(/g, "function $1(");
+
+        const lines = formatted.split("\n");
+        const result = [];
+        let indent = 0;
+
+        for (let line of lines) {
+          line = line.trim();
+          if (!line) continue;
+
+          // Decrease indent for closing braces
+          if (line.startsWith("}")) {
+            indent = Math.max(0, indent - 1);
+          }
+
+          // Add indentation
+          result.push(" ".repeat(indent) + line);
+
+          // Increase indent after opening braces
+          if (line.endsWith("{")) {
+            indent++;
+          }
+        }
+
+        return result.join("\n");
+      }
+
+      // Initial content
+      htmlEditor.value = `<h1>Hello, world!</h1>
+<p>Edit the HTML, CSS, and JavaScript to see changes.</p>
+<div class="container">
+<button id="demo-btn">Click me!</button>
+</div>`;
+
+      cssEditor.value = `body {
+  font-family: Arial, sans-serif;
+  color: #333;
+  margin: 20px;
+}
+
+h1 {
+  color: #0078d4;
+  text-align: center;
+}
+
+.container {
+  text-align: center;
+  margin-top: 20px;
+}
+
+#demo-btn {
+  background: #0078d4;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+#demo-btn:hover {
+  background: #106ebe;
+}`;
+
+      jsEditor.value = `document.querySelector('h1').onclick = function() {
+  alert('Hello from the title!');
+};
+
+document.getElementById('demo-btn').addEventListener('click', function() {
+  this.textContent = this.textContent === 'Click me!' ? 'Clicked!' : 'Click me!';
+});`;
+
+      updatePreview();
+    </script>
+    <script src="/javascript/app.js"></script>
+  </body>
+</html>
