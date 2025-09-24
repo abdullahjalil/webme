@@ -1,180 +1,1006 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="./css/style.css" />
-    <title>Web Editor with Beautifier</title>
+    <title>Multi-File Web Editor with Autocomplete</title>
+    <!-- Monaco Editor CSS -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/editor/editor.main.min.css"
+    />
     <style>
-      .editor-section {
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      .main-container {
+        display: flex;
+        height: 100vh;
+      }
+
+      .sidebar {
+        width: 250px;
+        background: #1e1e1e;
+        color: #fff;
+        padding: 1rem;
+        overflow-y: auto;
+      }
+
+      .sidebar h3 {
+        margin-bottom: 0.5rem;
+        color: #4fc3f7;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+      }
+
+      .file-section {
+        margin-bottom: 1.5rem;
+      }
+
+      .file-list {
+        list-style: none;
+      }
+
+      .file-item {
+        padding: 0.3rem 0.5rem;
+        margin: 0.2rem 0;
+        border-radius: 3px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .file-item:hover {
+        background: #333;
+      }
+
+      .file-item.active {
+        background: #0078d4;
+      }
+
+      .file-name {
+        flex: 1;
+        font-size: 0.85rem;
+      }
+
+      .file-actions {
+        display: flex;
+        gap: 0.2rem;
+      }
+
+      .file-action-btn {
+        background: none;
+        border: none;
+        color: #ccc;
+        cursor: pointer;
+        padding: 0.1rem;
+        border-radius: 2px;
+        font-size: 0.7rem;
+      }
+
+      .file-action-btn:hover {
+        background: #555;
+        color: #fff;
+      }
+
+      .add-file-btn {
+        background: #0078d4;
+        color: white;
+        border: none;
+        padding: 0.4rem 0.8rem;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 0.8rem;
+        width: 100%;
+        margin-bottom: 0.5rem;
+      }
+
+      .add-file-btn:hover {
+        background: #106ebe;
+      }
+
+      .editor-container {
+        flex: 1;
         display: flex;
         flex-direction: column;
+      }
+
+      .editor-tabs {
+        display: flex;
+        background: #f5f5f5;
+        border-bottom: 1px solid #ddd;
+        overflow-x: auto;
+      }
+
+      .editor-tab {
+        padding: 0.7rem 1rem;
+        background: #e5e5e5;
+        border: none;
+        cursor: pointer;
+        border-right: 1px solid #ddd;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 120px;
+        font-size: 0.85rem;
+      }
+
+      .editor-tab.active {
+        background: #fff;
+        border-bottom: 2px solid #0078d4;
+      }
+
+      .editor-tab:hover:not(.active) {
+        background: #d5d5d5;
+      }
+
+      .tab-close {
+        background: none;
+        border: none;
+        color: #999;
+        cursor: pointer;
+        font-size: 0.9rem;
+        padding: 0;
+        margin-left: auto;
+      }
+
+      .tab-close:hover {
+        color: #333;
+      }
+
+      .editor-content {
         flex: 1;
-        margin-bottom: 1rem;
+        display: flex;
+      }
+
+      .editor-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid #ddd;
+      }
+
+      .editor-panel:last-child {
+        border-right: none;
       }
 
       .editor-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: #f8f9fa;
+        border-bottom: 1px solid #ddd;
       }
 
       .format-btn {
         background: #0078d4;
         color: white;
         border: none;
-        padding: 0.4rem 0.8rem;
-        border-radius: 4px;
+        padding: 0.3rem 0.6rem;
+        border-radius: 3px;
         cursor: pointer;
-        font-size: 0.85rem;
-        transition: background-color 0.2s;
+        font-size: 0.8rem;
       }
 
       .format-btn:hover {
         background: #106ebe;
       }
 
-      .format-btn:active {
-        background: #005a9e;
-      }
-
-      .editor-textarea {
+      .monaco-editor-container {
         flex: 1;
         width: 100%;
-        resize: none;
-        font-family: "Courier New", monospace;
-        font-size: 14px;
-        line-height: 1.4;
-        padding: 0.5rem;
-        border: 1px solid #ccc;
-        border-radius: 4px;
+        height: 100%;
       }
 
-      .editor-textarea:focus {
-        outline: none;
-        border-color: #0078d4;
-        box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.2);
+      .preview-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .preview-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem 1rem;
+        background: #f8f9fa;
+        border-bottom: 1px solid #ddd;
+      }
+
+      .preview-select {
+        padding: 0.3rem 0.6rem;
+        border: 1px solid #ddd;
+        border-radius: 3px;
+        background: white;
+      }
+
+      .preview-iframe {
+        flex: 1;
+        width: 100%;
+        border: none;
+        background: #fff;
+      }
+
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+      }
+
+      .modal-content {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 2rem;
+        border-radius: 5px;
+        min-width: 300px;
+      }
+
+      .modal input {
+        width: 100%;
+        padding: 0.5rem;
+        margin: 0.5rem 0;
+        border: 1px solid #ddd;
+        border-radius: 3px;
+      }
+
+      .modal-buttons {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1rem;
+        justify-content: flex-end;
+      }
+
+      .modal-btn {
+        padding: 0.5rem 1rem;
+        border: none;
+        border-radius: 3px;
+        cursor: pointer;
+      }
+
+      .modal-btn.primary {
+        background: #0078d4;
+        color: white;
+      }
+
+      .modal-btn.secondary {
+        background: #f5f5f5;
+        color: #333;
+      }
+
+      .loading-msg {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: #666;
+        font-style: italic;
       }
     </style>
   </head>
   <body>
-    <div style="display: flex; gap: 2rem; height: 90vh; padding: 1rem">
-      <div style="flex: 1; display: flex; flex-direction: column">
-        <!-- HTML Editor -->
-        <div class="editor-section">
-          <div class="editor-header">
-            <label for="html-editor"><strong>HTML Editor</strong></label>
-            <button class="format-btn" onclick="formatHTML()">
-              Format HTML
-            </button>
-          </div>
-          <textarea
-            id="html-editor"
-            class="editor-textarea"
-            placeholder="Type HTML here..."
-          ></textarea>
+    <div class="main-container">
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <!-- HTML Pages Section -->
+        <div class="file-section">
+          <h3>HTML Pages</h3>
+          <button class="add-file-btn" onclick="showAddFileModal('html')">
+            + Add HTML Page
+          </button>
+          <ul class="file-list" id="html-files"></ul>
         </div>
 
-        <!-- CSS Editor -->
-        <div class="editor-section">
-          <div class="editor-header">
-            <label for="css-editor"><strong>CSS Editor</strong></label>
-            <button class="format-btn" onclick="formatCSS()">Format CSS</button>
-          </div>
-          <textarea
-            id="css-editor"
-            class="editor-textarea"
-            placeholder="Type CSS here..."
-          ></textarea>
+        <!-- CSS Files Section -->
+        <div class="file-section">
+          <h3>CSS Files</h3>
+          <button class="add-file-btn" onclick="showAddFileModal('css')">
+            + Add CSS File
+          </button>
+          <ul class="file-list" id="css-files"></ul>
         </div>
 
-        <!-- JavaScript Editor -->
-        <div class="editor-section">
-          <div class="editor-header">
-            <label for="js-editor"><strong>JavaScript Editor</strong></label>
-            <button class="format-btn" onclick="formatJS()">Format JS</button>
-          </div>
-          <textarea
-            id="js-editor"
-            class="editor-textarea"
-            placeholder="Type JavaScript here..."
-          ></textarea>
+        <!-- JavaScript Files Section -->
+        <div class="file-section">
+          <h3>JavaScript Files</h3>
+          <button class="add-file-btn" onclick="showAddFileModal('js')">
+            + Add JS File
+          </button>
+          <ul class="file-list" id="js-files"></ul>
         </div>
       </div>
 
-      <div style="flex: 1; display: flex; flex-direction: column">
-        <label style="margin-bottom: 0.5rem"
-          ><strong>Live Preview</strong></label
-        >
-        <iframe
-          id="live-preview"
-          style="
-            flex: 1;
-            width: 100%;
-            border: 1px solid #ccc;
-            background: #fff;
-            border-radius: 4px;
-          "
-        ></iframe>
+      <!-- Editor Container -->
+      <div class="editor-container">
+        <!-- Editor Tabs -->
+        <div class="editor-tabs" id="editor-tabs"></div>
+
+        <!-- Editor Content -->
+        <div class="editor-content">
+          <!-- Editor Panel -->
+          <div class="editor-panel">
+            <div class="editor-header">
+              <span id="current-file-label">Select a file to edit</span>
+              <button
+                class="format-btn"
+                id="format-btn"
+                onclick="formatCurrentFile()"
+                style="display: none"
+              >
+                Format
+              </button>
+            </div>
+            <div id="monaco-editor-container" class="monaco-editor-container">
+              <div class="loading-msg">Loading editor...</div>
+            </div>
+          </div>
+
+          <!-- Preview Panel -->
+          <div class="preview-panel">
+            <div class="preview-header">
+              <label><strong>Live Preview</strong></label>
+              <select
+                class="preview-select"
+                id="preview-select"
+                onchange="updatePreview()"
+              >
+                <option value="">Select HTML page to preview</option>
+              </select>
+            </div>
+            <iframe id="live-preview" class="preview-iframe"></iframe>
+          </div>
+        </div>
       </div>
     </div>
 
+    <!-- Add File Modal -->
+    <div id="add-file-modal" class="modal">
+      <div class="modal-content">
+        <h3 id="modal-title">Add New File</h3>
+        <input
+          type="text"
+          id="file-name-input"
+          placeholder="Enter file name..."
+        />
+        <div class="modal-buttons">
+          <button class="modal-btn secondary" onclick="closeModal()">
+            Cancel
+          </button>
+          <button class="modal-btn primary" onclick="createFile()">
+            Create
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Monaco Editor JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
     <script>
-      const htmlEditor = document.getElementById("html-editor");
-      const cssEditor = document.getElementById("css-editor");
-      const jsEditor = document.getElementById("js-editor");
-      const livePreview = document.getElementById("live-preview");
+      // File management system
+      const fileSystem = {
+        html: {},
+        css: {},
+        js: {},
+      };
 
+      let currentFile = null;
+      let currentFileType = null;
+      let openTabs = [];
+      let monacoEditor = null;
+      let isEditorReady = false;
+      let useMonaco = false;
+      let fallbackEditor = null;
+
+      // Create fallback textarea editor
+      function createFallbackEditor() {
+        const container = document.getElementById("monaco-editor-container");
+        container.innerHTML = `
+          <textarea 
+            id="fallback-editor" 
+            style="
+              width: 100%; 
+              height: 100%; 
+              border: none; 
+              outline: none; 
+              resize: none;
+              font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+              font-size: 14px;
+              line-height: 1.4;
+              padding: 10px;
+              box-sizing: border-box;
+            "
+            placeholder="Select a file from the sidebar to start editing..."
+            disabled
+          ></textarea>
+        `;
+
+        fallbackEditor = document.getElementById("fallback-editor");
+
+        // Add input listener for fallback editor
+        fallbackEditor.addEventListener("input", function () {
+          if (currentFile && currentFileType && isEditorReady) {
+            fileSystem[currentFileType][currentFile] = fallbackEditor.value;
+            updatePreview();
+          }
+        });
+
+        isEditorReady = true;
+        console.log("Using fallback textarea editor");
+        initializeDefaultFiles();
+        openFile("html", "index.html");
+        updatePreview();
+      }
+
+      // Initialize Monaco Editor with timeout fallback
+      const monacoTimeout = setTimeout(() => {
+        console.log("Monaco Editor loading timeout, using fallback");
+        createFallbackEditor();
+      }, 5000); // 5 second timeout
+
+      // Initialize Monaco Editor
+      function initializeMonacoEditor() {
+        try {
+          // Configure Monaco loader
+          require.config({
+            paths: {
+              vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs",
+            },
+          });
+
+          require(["vs/editor/editor.main"], function () {
+            clearTimeout(monacoTimeout); // Cancel fallback timeout
+
+            try {
+              // Clear the loading message
+              const container = document.getElementById(
+                "monaco-editor-container",
+              );
+              container.innerHTML = "";
+
+              // Create the Monaco editor
+              monacoEditor = monaco.editor.create(container, {
+                value: "Select a file from the sidebar to start editing...",
+                language: "html",
+                theme: "vs",
+                automaticLayout: true,
+                minimap: { enabled: false },
+                scrollBeyondLastLine: false,
+                wordWrap: "on",
+                fontSize: 14,
+                lineNumbers: "on",
+                roundedSelection: false,
+                scrollbar: {
+                  vertical: "auto",
+                  horizontal: "auto",
+                },
+                suggestOnTriggerCharacters: true,
+                quickSuggestions: {
+                  other: true,
+                  comments: false,
+                  strings: true,
+                },
+                parameterHints: {
+                  enabled: true,
+                },
+                autoIndent: "full",
+                formatOnType: true,
+                formatOnPaste: true,
+              });
+
+              // Listen for content changes
+              monacoEditor.onDidChangeModelContent(() => {
+                if (currentFile && currentFileType && isEditorReady) {
+                  fileSystem[currentFileType][currentFile] =
+                    monacoEditor.getValue();
+                  updatePreview();
+                }
+              });
+
+              isEditorReady = true;
+              useMonaco = true;
+              console.log("Monaco Editor loaded successfully");
+              initializeDefaultFiles();
+              openFile("html", "index.html");
+              updatePreview();
+            } catch (error) {
+              console.error("Monaco Editor creation failed:", error);
+              createFallbackEditor();
+            }
+          }, function (error) {
+            console.error("Monaco Editor loading failed:", error);
+            clearTimeout(monacoTimeout);
+            createFallbackEditor();
+          });
+        } catch (error) {
+          console.error("Monaco Editor initialization failed:", error);
+          clearTimeout(monacoTimeout);
+          createFallbackEditor();
+        }
+      }
+
+      // Initialize Monaco editor when the page loads
+      window.addEventListener("load", function () {
+        initializeMonacoEditor();
+      });
+
+      // Initialize with default files
+      function initializeDefaultFiles() {
+        // Default HTML page
+        fileSystem.html["index.html"] = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Website</title>
+</head>
+<body>
+    <h1>Welcome to My Website</h1>
+    <p>Edit the HTML, CSS, and JavaScript files to customize your site.</p>
+    <div class="container">
+        <button id="demo-btn">Click me!</button>
+    </div>
+</body>
+</html>`;
+
+        // Default CSS file
+        fileSystem.css["style.css"] = `body {
+    font-family: Arial, sans-serif;
+    color: #333;
+    margin: 20px;
+    line-height: 1.6;
+}
+
+h1 {
+    color: #0078d4;
+    text-align: center;
+}
+
+.container {
+    text-align: center;
+    margin-top: 20px;
+}
+
+#demo-btn {
+    background: #0078d4;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+#demo-btn:hover {
+    background: #106ebe;
+}`;
+
+        // Default JavaScript file
+        fileSystem.js["script.js"] =
+          `document.addEventListener('DOMContentLoaded', function() {
+    const title = document.querySelector('h1');
+    const button = document.getElementById('demo-btn');
+    
+    if (title) {
+        title.addEventListener('click', function() {
+            alert('Hello from the title!');
+        });
+    }
+    
+    if (button) {
+        button.addEventListener('click', function() {
+            this.textContent = this.textContent === 'Click me!' ? 'Clicked!' : 'Click me!';
+        });
+    }
+});`;
+
+        updateFileLists();
+        updatePreviewSelect();
+      }
+
+      // Update file lists in sidebar
+      function updateFileLists() {
+        updateFileList("html", "html-files");
+        updateFileList("css", "css-files");
+        updateFileList("js", "js-files");
+      }
+
+      function updateFileList(type, containerId) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = "";
+
+        Object.keys(fileSystem[type]).forEach((filename) => {
+          const li = document.createElement("li");
+          li.className = "file-item";
+          if (currentFile === filename && currentFileType === type) {
+            li.classList.add("active");
+          }
+
+          li.innerHTML = `
+            <span class="file-name">${filename}</span>
+            <div class="file-actions">
+              <button class="file-action-btn" onclick="deleteFile('${type}', '${filename}')" title="Delete">×</button>
+            </div>
+          `;
+
+          li.addEventListener("click", (e) => {
+            if (!e.target.classList.contains("file-action-btn")) {
+              openFile(type, filename);
+            }
+          });
+
+          container.appendChild(li);
+        });
+      }
+
+      // Update preview select dropdown
+      function updatePreviewSelect() {
+        const select = document.getElementById("preview-select");
+        select.innerHTML =
+          '<option value="">Select HTML page to preview</option>';
+
+        Object.keys(fileSystem.html).forEach((filename) => {
+          const option = document.createElement("option");
+          option.value = filename;
+          option.textContent = filename;
+          select.appendChild(option);
+        });
+      }
+
+      // File operations
+      function showAddFileModal(type) {
+        const modal = document.getElementById("add-file-modal");
+        const title = document.getElementById("modal-title");
+        const input = document.getElementById("file-name-input");
+
+        title.textContent = `Add New ${type.toUpperCase()} File`;
+        input.placeholder = `Enter ${type} file name...`;
+        input.value = "";
+        input.dataset.type = type;
+
+        modal.style.display = "block";
+        input.focus();
+      }
+
+      function closeModal() {
+        document.getElementById("add-file-modal").style.display = "none";
+      }
+
+      function createFile() {
+        const input = document.getElementById("file-name-input");
+        const filename = input.value.trim();
+        const type = input.dataset.type;
+
+        if (!filename) {
+          alert("Please enter a file name");
+          return;
+        }
+
+        // Add appropriate extension if not present
+        let fullFilename = filename;
+        if (!fullFilename.includes(".")) {
+          fullFilename += `.${type}`;
+        }
+
+        if (fileSystem[type][fullFilename]) {
+          alert("File already exists");
+          return;
+        }
+
+        // Create empty file with appropriate template
+        let template = "";
+        if (type === "html") {
+          template = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Page</title>
+</head>
+<body>
+    <h1>New Page</h1>
+    <p>Start building your page here...</p>
+</body>
+</html>`;
+        } else if (type === "css") {
+          template = `/* ${fullFilename} */
+
+body {
+    /* Your styles here */
+}`;
+        } else if (type === "js") {
+          template = `// ${fullFilename}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Your JavaScript code here
+});`;
+        }
+
+        fileSystem[type][fullFilename] = template;
+        updateFileLists();
+        updatePreviewSelect();
+        openFile(type, fullFilename);
+        closeModal();
+      }
+
+      function deleteFile(type, filename) {
+        if (confirm(`Are you sure you want to delete ${filename}?`)) {
+          delete fileSystem[type][filename];
+
+          // Close tab if it's open
+          const tabIndex = openTabs.findIndex(
+            (tab) => tab.name === filename && tab.type === type,
+          );
+          if (tabIndex !== -1) {
+            closeTab(tabIndex);
+          }
+
+          // Clear editor if this was the current file
+          if (currentFile === filename && currentFileType === type) {
+            currentFile = null;
+            currentFileType = null;
+            if (useMonaco && monacoEditor) {
+              monacoEditor.setValue(
+                "Select a file from the sidebar to start editing...",
+              );
+              monaco.editor.setModelLanguage(
+                monacoEditor.getModel(),
+                "plaintext",
+              );
+            } else if (fallbackEditor) {
+              fallbackEditor.value =
+                "Select a file from the sidebar to start editing...";
+              fallbackEditor.disabled = true;
+            }
+            document.getElementById("current-file-label").textContent =
+              "Select a file to edit";
+            document.getElementById("format-btn").style.display = "none";
+          }
+
+          updateFileLists();
+          updatePreviewSelect();
+          updatePreview();
+        }
+      }
+
+      function openFile(type, filename) {
+        if (!isEditorReady) return;
+
+        currentFile = filename;
+        currentFileType = type;
+
+        if (useMonaco && monacoEditor) {
+          // Set editor content and language for Monaco
+          monacoEditor.setValue(fileSystem[type][filename]);
+          const language = type === "js" ? "javascript" : type;
+          monaco.editor.setModelLanguage(monacoEditor.getModel(), language);
+
+          // Trigger layout after content change
+          setTimeout(() => {
+            if (monacoEditor && useMonaco) {
+              try {
+                monacoEditor.layout();
+              } catch (error) {
+                console.error("Layout error:", error);
+              }
+            }
+          }, 10);
+        } else if (fallbackEditor) {
+          // Set content for fallback editor
+          fallbackEditor.value = fileSystem[type][filename];
+          fallbackEditor.disabled = false;
+        }
+
+        // Update UI
+        document.getElementById("current-file-label").textContent =
+          `${filename} (${type.toUpperCase()})`;
+        document.getElementById("format-btn").style.display = "block";
+        updateFileLists();
+
+        // Add to tabs if not already open
+        const existingTab = openTabs.find(
+          (tab) => tab.name === filename && tab.type === type,
+        );
+        if (!existingTab) {
+          openTabs.push({ name: filename, type: type });
+          updateTabs();
+        }
+
+        updateTabsActiveState();
+      }
+
+      // Tab management
+      function updateTabs() {
+        const tabsContainer = document.getElementById("editor-tabs");
+        tabsContainer.innerHTML = "";
+
+        openTabs.forEach((tab, index) => {
+          const tabElement = document.createElement("button");
+          tabElement.className = "editor-tab";
+          if (tab.name === currentFile && tab.type === currentFileType) {
+            tabElement.classList.add("active");
+          }
+          tabElement.innerHTML = `
+            <span>${tab.name}</span>
+            <button class="tab-close" onclick="event.stopPropagation(); closeTab(${index})">×</button>
+          `;
+          tabElement.addEventListener("click", () => {
+            openFile(tab.type, tab.name);
+          });
+          tabsContainer.appendChild(tabElement);
+        });
+      }
+
+      function updateTabsActiveState() {
+        const tabs = document.querySelectorAll(".editor-tab");
+        tabs.forEach((tab, index) => {
+          const tabData = openTabs[index];
+          if (
+            tabData &&
+            tabData.name === currentFile &&
+            tabData.type === currentFileType
+          ) {
+            tab.classList.add("active");
+          } else {
+            tab.classList.remove("active");
+          }
+        });
+      }
+
+      function closeTab(index) {
+        openTabs.splice(index, 1);
+        updateTabs();
+
+        // If we closed the current tab, clear the editor
+        if (openTabs.length === 0) {
+          currentFile = null;
+          currentFileType = null;
+          if (useMonaco && monacoEditor) {
+            monacoEditor.setValue(
+              "Select a file from the sidebar to start editing...",
+            );
+            monaco.editor.setModelLanguage(
+              monacoEditor.getModel(),
+              "plaintext",
+            );
+          } else if (fallbackEditor) {
+            fallbackEditor.value =
+              "Select a file from the sidebar to start editing...";
+            fallbackEditor.disabled = true;
+          }
+          document.getElementById("current-file-label").textContent =
+            "Select a file to edit";
+          document.getElementById("format-btn").style.display = "none";
+          updateFileLists();
+        } else if (currentFile && currentFileType) {
+          // Check if current file is still in tabs
+          const stillOpen = openTabs.find(
+            (tab) => tab.name === currentFile && tab.type === currentFileType,
+          );
+          if (!stillOpen && openTabs.length > 0) {
+            // Open the last tab
+            const lastTab = openTabs[openTabs.length - 1];
+            openFile(lastTab.type, lastTab.name);
+          }
+        }
+      }
+
+      // Preview functionality
       function updatePreview() {
-        const html = htmlEditor.value;
-        const css = `<style>${cssEditor.value}</style>`;
-        const js = `<script>${jsEditor.value}<\/script>`;
-        livePreview.srcdoc = css + html + js;
+        const select = document.getElementById("preview-select");
+        const selectedHtml = select.value;
+
+        if (!selectedHtml || !fileSystem.html[selectedHtml]) {
+          document.getElementById("live-preview").srcdoc = "";
+          return;
+        }
+
+        let html = fileSystem.html[selectedHtml];
+        let css = "";
+        let js = "";
+
+        // Combine all CSS files
+        Object.values(fileSystem.css).forEach((cssContent) => {
+          css += cssContent + "\n";
+        });
+
+        // Combine all JS files
+        Object.values(fileSystem.js).forEach((jsContent) => {
+          js += jsContent + "\n";
+        });
+
+        // Inject CSS and JS into HTML
+        const styleTag = css ? `<style>${css}</style>` : "";
+        const scriptTag = js ? `<script>${js}<\/script>` : "";
+
+        // Try to inject into head, fallback to body
+        if (html.includes("</head>")) {
+          html = html.replace("</head>", `${styleTag}</head>`);
+        } else if (html.includes("<head>")) {
+          html = html.replace("<head>", `<head>${styleTag}`);
+        } else {
+          html = styleTag + html;
+        }
+
+        if (html.includes("</body>")) {
+          html = html.replace("</body>", `${scriptTag}</body>`);
+        } else {
+          html = html + scriptTag;
+        }
+
+        document.getElementById("live-preview").srcdoc = html;
       }
 
-      htmlEditor.addEventListener("input", updatePreview);
-      cssEditor.addEventListener("input", updatePreview);
-      jsEditor.addEventListener("input", updatePreview);
+      // Formatting functions
+      function formatCurrentFile() {
+        if (!currentFile || !currentFileType) return;
 
-      // HTML Formatter
-      function formatHTML() {
-        const html = htmlEditor.value;
-        try {
-          const formatted = beautifyHTML(html);
-          htmlEditor.value = formatted;
-          updatePreview();
-        } catch (error) {
-          console.error("HTML formatting error:", error);
+        if (useMonaco && monacoEditor) {
+          // Monaco Editor has built-in formatting
+          monacoEditor
+            .getAction("editor.action.formatDocument")
+            .run()
+            .catch(() => {
+              // If Monaco formatting fails, use fallback formatting
+              const content = monacoEditor.getValue();
+              const formatted = formatWithFallback(content, currentFileType);
+              if (formatted) {
+                monacoEditor.setValue(formatted);
+                fileSystem[currentFileType][currentFile] = formatted;
+              }
+            });
+        } else if (fallbackEditor) {
+          // Use custom formatting for fallback editor
+          const content = fallbackEditor.value;
+          const formatted = formatWithFallback(content, currentFileType);
+          if (formatted) {
+            fallbackEditor.value = formatted;
+            fileSystem[currentFileType][currentFile] = formatted;
+            updatePreview();
+          }
         }
       }
 
-      // CSS Formatter
-      function formatCSS() {
-        const css = cssEditor.value;
+      // Fallback formatting function
+      function formatWithFallback(content, type) {
         try {
-          const formatted = beautifyCSS(css);
-          cssEditor.value = formatted;
-          updatePreview();
+          switch (type) {
+            case "html":
+              return formatHTML(content);
+            case "css":
+              return formatCSS(content);
+            case "js":
+              return formatJS(content);
+            default:
+              return content;
+          }
         } catch (error) {
-          console.error("CSS formatting error:", error);
+          console.error("Formatting error:", error);
+          alert("Error formatting file. Please check the syntax.");
+          return content;
         }
       }
 
-      // JavaScript Formatter
-      function formatJS() {
-        const js = jsEditor.value;
-        try {
-          const formatted = beautifyJS(js);
-          jsEditor.value = formatted;
-          updatePreview();
-        } catch (error) {
-          console.error("JavaScript formatting error:", error);
-        }
-      }
-
-      // HTML Beautifier
-      function beautifyHTML(html) {
+      // Fallback formatting functions
+      function formatHTML(html) {
         let formatted = html.replace(/></g, ">\n<");
         let indent = 0;
         const lines = formatted.split("\n");
@@ -201,15 +1027,12 @@
           line = line.trim();
           if (!line) continue;
 
-          // Check if it's a closing tag
           if (line.startsWith("</")) {
             indent = Math.max(0, indent - 1);
           }
 
-          // Add indentation
-          result.push(" ".repeat(indent) + line);
+          result.push("  ".repeat(indent) + line);
 
-          // Check if it's an opening tag (not self-closing)
           if (
             line.startsWith("<") &&
             !line.startsWith("</") &&
@@ -229,9 +1052,7 @@
         return result.join("\n");
       }
 
-      // CSS Beautifier
-      function beautifyCSS(css) {
-        // Remove extra whitespace and normalize
+      function formatCSS(css) {
         css = css.replace(/\s*{\s*/g, " {\n");
         css = css.replace(/;\s*/g, ";\n");
         css = css.replace(/}\s*/g, "}\n\n");
@@ -246,31 +1067,24 @@
           if (!line) continue;
 
           if (line.includes("{")) {
-            result.push(" ".repeat(indent) + line);
+            result.push("  ".repeat(indent) + line);
             indent++;
           } else if (line === "}") {
             indent = Math.max(0, indent - 1);
-            result.push(" ".repeat(indent) + line);
+            result.push("  ".repeat(indent) + line);
           } else {
-            result.push(" ".repeat(indent) + line);
+            result.push("  ".repeat(indent) + line);
           }
         }
 
         return result.join("\n").replace(/\n{3,}/g, "\n\n");
       }
 
-      // JavaScript Beautifier
-      function beautifyJS(js) {
-        // Basic JavaScript formatting
+      function formatJS(js) {
         let formatted = js;
-
-        // Add newlines after semicolons and braces
         formatted = formatted.replace(/;(?!\s*$)/g, ";\n");
         formatted = formatted.replace(/{(?!\s*$)/g, "{\n");
         formatted = formatted.replace(/}(?!\s*$)/g, "}\n");
-
-        // Handle function declarations
-        formatted = formatted.replace(/function\s+(\w+)\s*\(/g, "function $1(");
 
         const lines = formatted.split("\n");
         const result = [];
@@ -280,15 +1094,12 @@
           line = line.trim();
           if (!line) continue;
 
-          // Decrease indent for closing braces
           if (line.startsWith("}")) {
             indent = Math.max(0, indent - 1);
           }
 
-          // Add indentation
-          result.push(" ".repeat(indent) + line);
+          result.push("  ".repeat(indent) + line);
 
-          // Increase indent after opening braces
           if (line.endsWith("{")) {
             indent++;
           }
@@ -297,52 +1108,23 @@
         return result.join("\n");
       }
 
-      // Initial content
-      htmlEditor.value = `<h1>Hello, world!</h1>
-<p>Edit the HTML, CSS, and JavaScript to see changes.</p>
-<div class="container">
-<button id="demo-btn">Click me!</button>
-</div>`;
+      // Modal event handlers
+      document
+        .getElementById("file-name-input")
+        .addEventListener("keypress", function (e) {
+          if (e.key === "Enter") {
+            createFile();
+          }
+        });
 
-      cssEditor.value = `body {
-  font-family: Arial, sans-serif;
-  color: #333;
-  margin: 20px;
-}
-
-h1 {
-  color: #0078d4;
-  text-align: center;
-}
-
-.container {
-  text-align: center;
-  margin-top: 20px;
-}
-
-#demo-btn {
-  background: #0078d4;
-  color: white;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 5px;
-  cursor: pointer;
-}
-
-#demo-btn:hover {
-  background: #106ebe;
-}`;
-
-      jsEditor.value = `document.querySelector('h1').onclick = function() {
-  alert('Hello from the title!');
-};
-
-document.getElementById('demo-btn').addEventListener('click', function() {
-  this.textContent = this.textContent === 'Click me!' ? 'Clicked!' : 'Click me!';
-});`;
-
-      updatePreview();
+      // Close modal when clicking outside
+      document
+        .getElementById("add-file-modal")
+        .addEventListener("click", function (e) {
+          if (e.target === this) {
+            closeModal();
+          }
+        });
     </script>
-    <script src="/javascript/app.js"></script>
   </body>
 </html>
