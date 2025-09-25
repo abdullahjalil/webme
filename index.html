@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -9,6 +9,10 @@
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/editor/editor.main.min.css"
     />
+    <!-- Firebase CSS -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
     <style>
       * {
         margin: 0;
@@ -114,6 +118,7 @@
         flex: 1;
         display: flex;
         flex-direction: column;
+        min-height: 0; /* Important for flexbox sizing */
       }
 
       .editor-tabs {
@@ -121,6 +126,7 @@
         background: #f5f5f5;
         border-bottom: 1px solid #ddd;
         overflow-x: auto;
+        flex-shrink: 0; /* Prevent tabs from shrinking */
       }
 
       .editor-tab {
@@ -134,6 +140,7 @@
         gap: 0.5rem;
         min-width: 120px;
         font-size: 0.85rem;
+        flex-shrink: 0; /* Prevent tabs from shrinking */
       }
 
       .editor-tab.active {
@@ -162,6 +169,7 @@
       .editor-content {
         flex: 1;
         display: flex;
+        min-height: 0; /* Important for flexbox sizing */
       }
 
       .editor-panel {
@@ -169,6 +177,7 @@
         display: flex;
         flex-direction: column;
         border-right: 1px solid #ddd;
+        min-height: 0; /* Important for flexbox sizing */
       }
 
       .editor-panel:last-child {
@@ -182,6 +191,7 @@
         padding: 0.5rem 1rem;
         background: #f8f9fa;
         border-bottom: 1px solid #ddd;
+        flex-shrink: 0; /* Prevent header from shrinking */
       }
 
       .format-btn {
@@ -201,13 +211,24 @@
       .monaco-editor-container {
         flex: 1;
         width: 100%;
-        height: 100%;
+        min-height: 0; /* Critical fix for Monaco Editor */
+        position: relative;
+        overflow: hidden;
+      }
+
+      #monaco-editor {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
       }
 
       .preview-panel {
         flex: 1;
         display: flex;
         flex-direction: column;
+        min-height: 0; /* Important for flexbox sizing */
       }
 
       .preview-header {
@@ -217,6 +238,7 @@
         padding: 0.5rem 1rem;
         background: #f8f9fa;
         border-bottom: 1px solid #ddd;
+        flex-shrink: 0; /* Prevent header from shrinking */
       }
 
       .preview-select {
@@ -231,6 +253,7 @@
         width: 100%;
         border: none;
         background: #fff;
+        min-height: 0; /* Important for flexbox sizing */
       }
 
       .modal {
@@ -287,6 +310,172 @@
         color: #333;
       }
 
+      /* Auth Modal Styles */
+      .auth-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2000;
+      }
+
+      .auth-modal {
+        background: white;
+        border-radius: 8px;
+        padding: 2rem;
+        min-width: 400px;
+        max-width: 90vw;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      }
+
+      .auth-header {
+        text-align: center;
+        margin-bottom: 1.5rem;
+      }
+
+      .auth-header h2 {
+        color: #333;
+        margin-bottom: 0.5rem;
+      }
+
+      .auth-header p {
+        color: #666;
+        font-size: 0.9rem;
+      }
+
+      .auth-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .auth-form input {
+        padding: 0.8rem;
+        border: 2px solid #e5e5e5;
+        border-radius: 5px;
+        font-size: 1rem;
+        transition: border-color 0.2s;
+      }
+
+      .auth-form input:focus {
+        outline: none;
+        border-color: #0078d4;
+      }
+
+      .auth-btn {
+        padding: 0.8rem 1.5rem;
+        border: none;
+        border-radius: 5px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.2s;
+      }
+
+      .auth-btn.primary {
+        background: #0078d4;
+        color: white;
+      }
+
+      .auth-btn.primary:hover {
+        background: #106ebe;
+      }
+
+      .auth-btn.secondary {
+        background: transparent;
+        color: #0078d4;
+        border: 2px solid #0078d4;
+      }
+
+      .auth-btn.secondary:hover {
+        background: #f0f8ff;
+      }
+
+      .auth-switch {
+        text-align: center;
+        margin-top: 1rem;
+        color: #666;
+      }
+
+      .auth-switch button {
+        background: none;
+        border: none;
+        color: #0078d4;
+        cursor: pointer;
+        text-decoration: underline;
+      }
+
+      .auth-error {
+        color: #d32f2f;
+        font-size: 0.9rem;
+        text-align: center;
+        margin-top: 0.5rem;
+      }
+
+      .user-info {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        background: rgba(79, 195, 247, 0.1);
+        border-radius: 5px;
+        margin-bottom: 1rem;
+      }
+
+      .user-email {
+        flex: 1;
+        font-size: 0.9rem;
+        color: #0078d4;
+      }
+
+      .logout-btn {
+        background: none;
+        border: 1px solid #ccc;
+        color: #666;
+        padding: 0.3rem 0.6rem;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 0.8rem;
+      }
+
+      .logout-btn:hover {
+        background: #f5f5f5;
+      }
+
+      .save-status {
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        padding: 0.5rem 1rem;
+        border-radius: 5px;
+        font-size: 0.85rem;
+        z-index: 1000;
+        transition: all 0.3s ease;
+      }
+
+      .save-status.saving {
+        background: #fff3cd;
+        color: #856404;
+        border: 1px solid #ffeaa7;
+      }
+
+      .save-status.saved {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+
+      .save-status.error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+
       .loading-msg {
         display: flex;
         align-items: center;
@@ -301,6 +490,14 @@
     <div class="main-container">
       <!-- Sidebar -->
       <div class="sidebar">
+        <!-- User Authentication Section -->
+        <div id="user-section" class="file-section" style="display: none">
+          <div class="user-info">
+            <span class="user-email" id="user-email"></span>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+          </div>
+        </div>
+
         <!-- HTML Pages Section -->
         <div class="file-section">
           <h3>HTML Pages</h3>
@@ -350,6 +547,7 @@
               </button>
             </div>
             <div id="monaco-editor-container" class="monaco-editor-container">
+              <div id="monaco-editor"></div>
               <div class="loading-msg">Loading editor...</div>
             </div>
           </div>
@@ -369,6 +567,60 @@
             <iframe id="live-preview" class="preview-iframe"></iframe>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Save Status Indicator -->
+    <div id="save-status" class="save-status" style="display: none"></div>
+
+    <!-- Authentication Overlay -->
+    <div id="auth-overlay" class="auth-overlay">
+      <div class="auth-modal">
+        <div class="auth-header">
+          <h2 id="auth-title">Welcome to Web Editor</h2>
+          <p id="auth-subtitle">
+            Sign in to save your projects and access them anywhere
+          </p>
+        </div>
+
+        <form class="auth-form" id="auth-form">
+          <input
+            type="email"
+            id="auth-email"
+            placeholder="Email address"
+            required
+            autocomplete="email"
+          />
+          <input
+            type="password"
+            id="auth-password"
+            placeholder="Password"
+            required
+            autocomplete="current-password"
+            minlength="6"
+          />
+
+          <button type="submit" class="auth-btn primary" id="auth-submit">
+            Sign In
+          </button>
+
+          <button
+            type="button"
+            class="auth-btn secondary"
+            onclick="toggleAuthMode()"
+          >
+            Create Account Instead
+          </button>
+        </form>
+
+        <div class="auth-switch">
+          <span id="auth-switch-text">New here?</span>
+          <button type="button" id="auth-switch-btn" onclick="toggleAuthMode()">
+            Create an account
+          </button>
+        </div>
+
+        <div id="auth-error" class="auth-error" style="display: none"></div>
       </div>
     </div>
 
@@ -395,6 +647,39 @@
     <!-- Monaco Editor JS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
     <script>
+      // Firebase Configuration - Replace with your own Firebase config
+ 
+
+      // Initialize Firebase
+      let app, auth, db;
+      let currentUser = null;
+      let isSignInMode = true;
+      let saveTimeout = null;
+
+      try {
+        app = firebase.initializeApp(firebaseConfig);
+        auth = firebase.auth();
+        db = firebase.firestore();
+        console.log("Firebase initialized successfully");
+      } catch (error) {
+        console.error("Firebase initialization failed:", error);
+        // Continue with local-only mode
+        hideAuthOverlay();
+      }
+
+      // Suppress ResizeObserver errors that don't affect functionality
+      const resizeObserverErrorHandler = (e) => {
+        if (
+          e.message ===
+            "ResizeObserver loop completed with undelivered notifications" ||
+          e.message === "ResizeObserver loop limit exceeded"
+        ) {
+          e.stopImmediatePropagation();
+          return;
+        }
+      };
+      window.addEventListener("error", resizeObserverErrorHandler);
+
       // File management system
       const fileSystem = {
         html: {},
@@ -409,6 +694,338 @@
       let isEditorReady = false;
       let useMonaco = false;
       let fallbackEditor = null;
+      let resizeTimeout = null;
+      let resizeObserver = null;
+
+      // Authentication Functions
+      function hideAuthOverlay() {
+        document.getElementById("auth-overlay").style.display = "none";
+      }
+
+      function showAuthOverlay() {
+        document.getElementById("auth-overlay").style.display = "flex";
+      }
+
+      function showAuthError(message) {
+        const errorDiv = document.getElementById("auth-error");
+        errorDiv.textContent = message;
+        errorDiv.style.display = "block";
+      }
+
+      function hideAuthError() {
+        document.getElementById("auth-error").style.display = "none";
+      }
+
+      function toggleAuthMode() {
+        isSignInMode = !isSignInMode;
+        const title = document.getElementById("auth-title");
+        const subtitle = document.getElementById("auth-subtitle");
+        const submitBtn = document.getElementById("auth-submit");
+        const secondaryBtn = document.querySelector(".auth-btn.secondary");
+        const switchText = document.getElementById("auth-switch-text");
+        const switchBtn = document.getElementById("auth-switch-btn");
+
+        if (isSignInMode) {
+          title.textContent = "Welcome Back";
+          subtitle.textContent = "Sign in to access your saved projects";
+          submitBtn.textContent = "Sign In";
+          secondaryBtn.textContent = "Create Account Instead";
+          switchText.textContent = "New here?";
+          switchBtn.textContent = "Create an account";
+        } else {
+          title.textContent = "Create Account";
+          subtitle.textContent = "Sign up to save your projects in the cloud";
+          submitBtn.textContent = "Create Account";
+          secondaryBtn.textContent = "Sign In Instead";
+          switchText.textContent = "Already have an account?";
+          switchBtn.textContent = "Sign in";
+        }
+        hideAuthError();
+      }
+
+      // Authentication event handlers
+      document
+        .getElementById("auth-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const email = document.getElementById("auth-email").value;
+          const password = document.getElementById("auth-password").value;
+
+          if (!auth) {
+            showAuthError("Authentication service not available");
+            return;
+          }
+
+          try {
+            hideAuthError();
+            const submitBtn = document.getElementById("auth-submit");
+            const originalText = submitBtn.textContent;
+            submitBtn.textContent = "Please wait...";
+            submitBtn.disabled = true;
+
+            if (isSignInMode) {
+              await auth.signInWithEmailAndPassword(email, password);
+            } else {
+              await auth.createUserWithEmailAndPassword(email, password);
+            }
+          } catch (error) {
+            console.error("Auth error:", error);
+            let message = "Authentication failed";
+
+            if (error.code === "auth/user-not-found") {
+              message = "No account found with this email";
+            } else if (error.code === "auth/wrong-password") {
+              message = "Incorrect password";
+            } else if (error.code === "auth/email-already-in-use") {
+              message = "An account with this email already exists";
+            } else if (error.code === "auth/weak-password") {
+              message = "Password should be at least 6 characters";
+            } else if (error.code === "auth/invalid-email") {
+              message = "Invalid email address";
+            }
+
+            showAuthError(message);
+
+            const submitBtn = document.getElementById("auth-submit");
+            submitBtn.textContent = isSignInMode ? "Sign In" : "Create Account";
+            submitBtn.disabled = false;
+          }
+        });
+
+      // Auth state observer
+      if (auth) {
+        auth.onAuthStateChanged((user) => {
+          currentUser = user;
+          if (user) {
+            console.log("User signed in:", user.email);
+            hideAuthOverlay();
+            document.getElementById("user-section").style.display = "block";
+            document.getElementById("user-email").textContent = user.email;
+
+            // Wait for editor to be ready before loading data
+            if (isEditorReady) {
+              loadUserData();
+            } else {
+              // Wait for editor initialization
+              const checkEditor = setInterval(() => {
+                if (isEditorReady) {
+                  clearInterval(checkEditor);
+                  loadUserData();
+                }
+              }, 100);
+            }
+          } else {
+            console.log("User signed out");
+            showAuthOverlay();
+            document.getElementById("user-section").style.display = "none";
+
+            // Load default files for non-authenticated users
+            if (isEditorReady) {
+              initializeDefaultFiles();
+              setTimeout(() => {
+                if (Object.keys(fileSystem.html).length > 0) {
+                  const firstHtml = Object.keys(fileSystem.html)[0];
+                  openFile("html", firstHtml);
+                }
+                updatePreview();
+              }, 100);
+            }
+          }
+        });
+      } else {
+        // No Firebase - continue with local mode
+        hideAuthOverlay();
+      }
+
+      function logout() {
+        if (auth && currentUser) {
+          auth.signOut();
+        }
+      }
+
+      // Data persistence functions
+      function showSaveStatus(status, message) {
+        const saveStatus = document.getElementById("save-status");
+        saveStatus.className = `save-status ${status}`;
+        saveStatus.textContent = message;
+        saveStatus.style.display = "block";
+
+        if (status === "saved" || status === "error") {
+          setTimeout(() => {
+            saveStatus.style.display = "none";
+          }, 3000);
+        }
+      }
+
+      async function saveUserData() {
+        if (!currentUser || !db) return;
+
+        try {
+          showSaveStatus("saving", "Saving...");
+
+          // Make sure current file content is saved before saving to Firebase
+          if (currentFile && currentFileType) {
+            if (useMonaco && monacoEditor) {
+              fileSystem[currentFileType][currentFile] =
+                monacoEditor.getValue();
+            } else if (fallbackEditor) {
+              fileSystem[currentFileType][currentFile] = fallbackEditor.value;
+            }
+          }
+
+          const userData = {
+            fileSystem: {
+              html: { ...fileSystem.html },
+              css: { ...fileSystem.css },
+              js: { ...fileSystem.js },
+            },
+            currentFile: currentFile,
+            currentFileType: currentFileType,
+            openTabs: [...openTabs],
+            lastUpdated: firebase.firestore.FieldValue.serverTimestamp(),
+          };
+
+          console.log("Saving user data:", userData);
+          await db
+            .collection("userProjects")
+            .doc(currentUser.uid)
+            .set(userData);
+          showSaveStatus("saved", "Saved");
+          console.log("Data saved successfully");
+        } catch (error) {
+          console.error("Save error:", error);
+          showSaveStatus("error", "Save failed");
+        }
+      }
+
+      async function loadUserData() {
+        if (!currentUser || !db) return;
+
+        try {
+          console.log("Loading user data...");
+          const doc = await db
+            .collection("userProjects")
+            .doc(currentUser.uid)
+            .get();
+
+          if (doc.exists) {
+            const data = doc.data();
+            console.log("User data found:", data);
+
+            // Clear existing data first
+            fileSystem.html = {};
+            fileSystem.css = {};
+            fileSystem.js = {};
+
+            // Restore file system - make sure to handle the structure properly
+            if (data.fileSystem) {
+              if (data.fileSystem.html) {
+                Object.assign(fileSystem.html, data.fileSystem.html);
+              }
+              if (data.fileSystem.css) {
+                Object.assign(fileSystem.css, data.fileSystem.css);
+              }
+              if (data.fileSystem.js) {
+                Object.assign(fileSystem.js, data.fileSystem.js);
+              }
+            }
+
+            // Restore open tabs
+            openTabs = data.openTabs || [];
+
+            // Update UI first
+            updateFileLists();
+            updatePreviewSelect();
+            updateTabs();
+
+            // Wait a moment for the editor to be ready, then restore current file
+            setTimeout(() => {
+              if (
+                data.currentFile &&
+                data.currentFileType &&
+                fileSystem[data.currentFileType] &&
+                fileSystem[data.currentFileType][data.currentFile]
+              ) {
+                console.log(
+                  `Restoring file: ${data.currentFile} (${data.currentFileType})`
+                );
+                openFile(data.currentFileType, data.currentFile);
+              } else if (Object.keys(fileSystem.html).length > 0) {
+                // Open first HTML file if saved current file doesn't exist
+                const firstHtml = Object.keys(fileSystem.html)[0];
+                console.log(`Opening first HTML file: ${firstHtml}`);
+                openFile("html", firstHtml);
+              }
+
+              updatePreview();
+            }, 100);
+
+            console.log("User data loaded successfully");
+          } else {
+            console.log("No saved data found, initializing defaults");
+            // No saved data, initialize with defaults
+            initializeDefaultFiles();
+            setTimeout(() => {
+              if (Object.keys(fileSystem.html).length > 0) {
+                const firstHtml = Object.keys(fileSystem.html)[0];
+                openFile("html", firstHtml);
+              }
+              updatePreview();
+              // Save the default files
+              saveUserData();
+            }, 100);
+          }
+        } catch (error) {
+          console.error("Load error:", error);
+          // Fall back to default files
+          initializeDefaultFiles();
+          setTimeout(() => {
+            if (Object.keys(fileSystem.html).length > 0) {
+              const firstHtml = Object.keys(fileSystem.html)[0];
+              openFile("html", firstHtml);
+            }
+            updatePreview();
+          }, 100);
+        }
+      }
+
+      // Auto-save functionality
+      function scheduleAutoSave() {
+        if (!currentUser) return;
+
+        if (saveTimeout) {
+          clearTimeout(saveTimeout);
+        }
+
+        saveTimeout = setTimeout(() => {
+          saveUserData();
+        }, 2000); // Save 2 seconds after last change
+      }
+
+      // Helper function for default content
+      function getDefaultContent(type, filename) {
+        switch (type) {
+          case "html":
+            return `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${filename}</title>
+</head>
+<body>
+    <h1>${filename}</h1>
+    <p>New HTML file</p>
+</body>
+</html>`;
+          case "css":
+            return `/* ${filename} */\nbody {\n    \n}`;
+          case "js":
+            return `// ${filename}\nconsole.log('${filename} loaded');`;
+          default:
+            return "";
+        }
+      }
 
       // Create fallback textarea editor
       function createFallbackEditor() {
@@ -427,9 +1044,9 @@
               line-height: 1.4;
               padding: 10px;
               box-sizing: border-box;
+              background: white;
             "
             placeholder="Select a file from the sidebar to start editing..."
-            disabled
           ></textarea>
         `;
 
@@ -439,15 +1056,53 @@
         fallbackEditor.addEventListener("input", function () {
           if (currentFile && currentFileType && isEditorReady) {
             fileSystem[currentFileType][currentFile] = fallbackEditor.value;
+            console.log(`Fallback: Content saved to ${currentFile}`);
             updatePreview();
+            scheduleAutoSave();
+          }
+        });
+
+        // Add keydown listener for better responsiveness
+        fallbackEditor.addEventListener("keydown", function (e) {
+          // Allow tab key to insert tabs instead of changing focus
+          if (e.key === "Tab") {
+            e.preventDefault();
+            const start = this.selectionStart;
+            const end = this.selectionEnd;
+            this.value =
+              this.value.substring(0, start) + "  " + this.value.substring(end);
+            this.selectionStart = this.selectionEnd = start + 2;
           }
         });
 
         isEditorReady = true;
         console.log("Using fallback textarea editor");
-        initializeDefaultFiles();
-        openFile("html", "index.html");
-        updatePreview();
+        onEditorReady();
+      }
+
+      // Proper resize handling for Monaco Editor
+      function setupMonacoResizeHandler() {
+        if (resizeObserver) {
+          resizeObserver.disconnect();
+        }
+
+        const editorContainer = document.getElementById(
+          "monaco-editor-container"
+        );
+        resizeObserver = new ResizeObserver(() => {
+          if (monacoEditor && useMonaco) {
+            // Use requestAnimationFrame to avoid layout thrashing
+            requestAnimationFrame(() => {
+              try {
+                monacoEditor.layout();
+              } catch (error) {
+                console.log("Monaco layout error (non-critical):", error);
+              }
+            });
+          }
+        });
+
+        resizeObserver.observe(editorContainer);
       }
 
       // Initialize Monaco Editor with timeout fallback
@@ -456,32 +1111,27 @@
         createFallbackEditor();
       }, 5000); // 5 second timeout
 
-      // Initialize Monaco Editor
-      function initializeMonacoEditor() {
-        try {
-          // Configure Monaco loader
-          require.config({
-            paths: {
-              vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs",
-            },
-          });
+      try {
+        require.config({
+          paths: {
+            vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs",
+          },
+        });
+        require(["vs/editor/editor.main"], function () {
+          clearTimeout(monacoTimeout); // Cancel fallback timeout
 
-          require(["vs/editor/editor.main"], function () {
-            clearTimeout(monacoTimeout); // Cancel fallback timeout
+          try {
+            // Hide loading message
+            document.querySelector(".loading-msg").style.display = "none";
 
-            try {
-              // Clear the loading message
-              const container = document.getElementById(
-                "monaco-editor-container",
-              );
-              container.innerHTML = "";
-
-              // Create the Monaco editor
-              monacoEditor = monaco.editor.create(container, {
+            // Create the Monaco editor with manual layout control
+            monacoEditor = monaco.editor.create(
+              document.getElementById("monaco-editor"),
+              {
                 value: "Select a file from the sidebar to start editing...",
                 language: "html",
                 theme: "vs",
-                automaticLayout: true,
+                automaticLayout: false, // Disable automatic layout - we'll handle it manually
                 minimap: { enabled: false },
                 scrollBeyondLastLine: false,
                 wordWrap: "on",
@@ -504,65 +1154,350 @@
                 autoIndent: "full",
                 formatOnType: true,
                 formatOnPaste: true,
-              });
+              }
+            );
 
-              // Listen for content changes
-              monacoEditor.onDidChangeModelContent(() => {
-                if (currentFile && currentFileType && isEditorReady) {
-                  fileSystem[currentFileType][currentFile] =
-                    monacoEditor.getValue();
-                  updatePreview();
-                }
-              });
+            // Set up proper resize handling
+            setupMonacoResizeHandler();
 
-              isEditorReady = true;
-              useMonaco = true;
-              console.log("Monaco Editor loaded successfully");
-              initializeDefaultFiles();
-              openFile("html", "index.html");
-              updatePreview();
-            } catch (error) {
-              console.error("Monaco Editor creation failed:", error);
-              createFallbackEditor();
-            }
-          }, function (error) {
-            console.error("Monaco Editor loading failed:", error);
-            clearTimeout(monacoTimeout);
+            // Also handle window resize
+            window.addEventListener("resize", () => {
+              if (monacoEditor && useMonaco) {
+                setTimeout(() => {
+                  try {
+                    monacoEditor.layout();
+                  } catch (error) {
+                    console.log("Window resize layout error:", error);
+                  }
+                }, 100);
+              }
+            });
+
+            // Listen for content changes
+            monacoEditor.onDidChangeModelContent(() => {
+              if (currentFile && currentFileType && isEditorReady) {
+                const content = monacoEditor.getValue();
+                fileSystem[currentFileType][currentFile] = content;
+                console.log(`Monaco: Content saved to ${currentFile}`);
+                updatePreview();
+                scheduleAutoSave();
+              }
+            });
+
+            // Add custom HTML completions
+            monaco.languages.registerCompletionItemProvider("html", {
+              provideCompletionItems: function (model, position) {
+                const suggestions = [];
+
+                // HTML tag suggestions
+                const htmlTags = [
+                  "div",
+                  "span",
+                  "p",
+                  "h1",
+                  "h2",
+                  "h3",
+                  "h4",
+                  "h5",
+                  "h6",
+                  "a",
+                  "img",
+                  "ul",
+                  "ol",
+                  "li",
+                  "table",
+                  "tr",
+                  "td",
+                  "th",
+                  "thead",
+                  "tbody",
+                  "form",
+                  "input",
+                  "button",
+                  "textarea",
+                  "select",
+                  "option",
+                  "nav",
+                  "header",
+                  "footer",
+                  "main",
+                  "section",
+                  "article",
+                  "aside",
+                  "figure",
+                  "figcaption",
+                  "video",
+                  "audio",
+                  "source",
+                  "canvas",
+                  "svg",
+                  "iframe",
+                ];
+
+                const word = model.getWordUntilPosition(position);
+                const range = {
+                  startLineNumber: position.lineNumber,
+                  endLineNumber: position.lineNumber,
+                  startColumn: word.startColumn,
+                  endColumn: word.endColumn,
+                };
+
+                // Add HTML tag suggestions
+                htmlTags.forEach((tag) => {
+                  suggestions.push({
+                    label: tag,
+                    kind: monaco.languages.CompletionItemKind.Keyword,
+                    insertText: `<${tag}>$1</${tag}>`,
+                    insertTextRules:
+                      monaco.languages.CompletionItemInsertTextRule
+                        .InsertAsSnippet,
+                    documentation: `HTML ${tag} element`,
+                    range: range,
+                  });
+                });
+
+                // Add common HTML attributes
+                const commonAttributes = [
+                  "id",
+                  "class",
+                  "style",
+                  "title",
+                  "alt",
+                  "src",
+                  "href",
+                  "target",
+                  "rel",
+                  "type",
+                  "name",
+                  "value",
+                  "placeholder",
+                  "required",
+                  "disabled",
+                  "readonly",
+                ];
+
+                commonAttributes.forEach((attr) => {
+                  suggestions.push({
+                    label: attr,
+                    kind: monaco.languages.CompletionItemKind.Property,
+                    insertText: `${attr}="$1"`,
+                    insertTextRules:
+                      monaco.languages.CompletionItemInsertTextRule
+                        .InsertAsSnippet,
+                    documentation: `HTML ${attr} attribute`,
+                    range: range,
+                  });
+                });
+
+                return { suggestions: suggestions };
+              },
+            });
+
+            // Add custom CSS completions
+            monaco.languages.registerCompletionItemProvider("css", {
+              provideCompletionItems: function (model, position) {
+                const suggestions = [];
+
+                // CSS properties
+                const cssProperties = [
+                  "display",
+                  "position",
+                  "top",
+                  "right",
+                  "bottom",
+                  "left",
+                  "width",
+                  "height",
+                  "margin",
+                  "padding",
+                  "border",
+                  "background",
+                  "color",
+                  "font-family",
+                  "font-size",
+                  "font-weight",
+                  "text-align",
+                  "text-decoration",
+                  "line-height",
+                  "letter-spacing",
+                  "word-spacing",
+                  "text-transform",
+                  "vertical-align",
+                  "white-space",
+                  "overflow",
+                  "float",
+                  "clear",
+                  "z-index",
+                  "opacity",
+                  "visibility",
+                  "cursor",
+                  "list-style",
+                  "table-layout",
+                  "border-collapse",
+                  "empty-cells",
+                  "caption-side",
+                  "content",
+                  "counter-increment",
+                  "counter-reset",
+                  "quotes",
+                  "outline",
+                  "outline-width",
+                  "outline-style",
+                  "outline-color",
+                  "resize",
+                  "box-shadow",
+                  "text-shadow",
+                  "transform",
+                  "transition",
+                  "animation",
+                  "flex",
+                  "flex-direction",
+                  "flex-wrap",
+                  "justify-content",
+                  "align-items",
+                  "align-content",
+                  "grid",
+                  "grid-template-columns",
+                  "grid-template-rows",
+                  "grid-gap",
+                  "gap",
+                ];
+
+                const word = model.getWordUntilPosition(position);
+                const range = {
+                  startLineNumber: position.lineNumber,
+                  endLineNumber: position.lineNumber,
+                  startColumn: word.startColumn,
+                  endColumn: word.endColumn,
+                };
+
+                cssProperties.forEach((property) => {
+                  suggestions.push({
+                    label: property,
+                    kind: monaco.languages.CompletionItemKind.Property,
+                    insertText: `${property}: $1;`,
+                    insertTextRules:
+                      monaco.languages.CompletionItemInsertTextRule
+                        .InsertAsSnippet,
+                    documentation: `CSS ${property} property`,
+                    range: range,
+                  });
+                });
+
+                // CSS values for common properties
+                const cssValues = {
+                  display: [
+                    "block",
+                    "inline",
+                    "inline-block",
+                    "flex",
+                    "grid",
+                    "none",
+                  ],
+                  position: [
+                    "static",
+                    "relative",
+                    "absolute",
+                    "fixed",
+                    "sticky",
+                  ],
+                  "text-align": ["left", "center", "right", "justify"],
+                  "font-weight": [
+                    "normal",
+                    "bold",
+                    "100",
+                    "200",
+                    "300",
+                    "400",
+                    "500",
+                    "600",
+                    "700",
+                    "800",
+                    "900",
+                  ],
+                  "flex-direction": [
+                    "row",
+                    "column",
+                    "row-reverse",
+                    "column-reverse",
+                  ],
+                  "justify-content": [
+                    "flex-start",
+                    "flex-end",
+                    "center",
+                    "space-between",
+                    "space-around",
+                    "space-evenly",
+                  ],
+                  "align-items": [
+                    "stretch",
+                    "flex-start",
+                    "flex-end",
+                    "center",
+                    "baseline",
+                  ],
+                };
+
+                Object.keys(cssValues).forEach((property) => {
+                  cssValues[property].forEach((value) => {
+                    suggestions.push({
+                      label: `${property}: ${value}`,
+                      kind: monaco.languages.CompletionItemKind.Value,
+                      insertText: `${property}: ${value};`,
+                      documentation: `CSS ${property} with value ${value}`,
+                      range: range,
+                    });
+                  });
+                });
+
+                return { suggestions: suggestions };
+              },
+            });
+
+            isEditorReady = true;
+            useMonaco = true;
+            console.log("Monaco Editor loaded successfully");
+            onEditorReady();
+          } catch (error) {
+            console.error("Monaco Editor creation failed:", error);
             createFallbackEditor();
-          });
-        } catch (error) {
-          console.error("Monaco Editor initialization failed:", error);
+          }
+        }, function (error) {
+          console.error("Monaco Editor loading failed:", error);
           clearTimeout(monacoTimeout);
           createFallbackEditor();
-        }
+        });
+      } catch (error) {
+        console.error("Monaco Editor initialization failed:", error);
+        clearTimeout(monacoTimeout);
+        createFallbackEditor();
       }
-
-      // Initialize Monaco editor when the page loads
-      window.addEventListener("load", function () {
-        initializeMonacoEditor();
-      });
 
       // Initialize with default files
       function initializeDefaultFiles() {
-        // Default HTML page
-        fileSystem.html["index.html"] = `<!DOCTYPE html>
+        // Only initialize if files don't already exist
+        if (Object.keys(fileSystem.html).length === 0) {
+          // Default HTML page
+          fileSystem.html["index.html"] = `<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Website</title>
+    <title>My Website - Home</title>
 </head>
 <body>
     <h1>Welcome to My Website</h1>
-    <p>Edit the HTML, CSS, and JavaScript files to customize your site.</p>
+    <p>This is the home page. Edit the HTML, CSS, and JavaScript files to customize your site.</p>
     <div class="container">
         <button id="demo-btn">Click me!</button>
     </div>
 </body>
 </html>`;
+        }
 
-        // Default CSS file
-        fileSystem.css["style.css"] = `body {
+        if (Object.keys(fileSystem.css).length === 0) {
+          // Default CSS file
+          fileSystem.css["style.css"] = `body {
     font-family: Arial, sans-serif;
     color: #333;
     margin: 20px;
@@ -592,10 +1527,13 @@ h1 {
 #demo-btn:hover {
     background: #106ebe;
 }`;
+        }
 
-        // Default JavaScript file
-        fileSystem.js["script.js"] =
-          `document.addEventListener('DOMContentLoaded', function() {
+        if (Object.keys(fileSystem.js).length === 0) {
+          // Default JavaScript file
+          fileSystem.js[
+            "script.js"
+          ] = `document.addEventListener('DOMContentLoaded', function() {
     const title = document.querySelector('h1');
     const button = document.getElementById('demo-btn');
     
@@ -611,9 +1549,49 @@ h1 {
         });
     }
 });`;
+        }
 
         updateFileLists();
         updatePreviewSelect();
+      }
+
+      function onEditorReady() {
+        console.log("Editor is ready");
+
+        // If no user is logged in, initialize default files
+        if (!currentUser) {
+          console.log("No user logged in, initializing default files");
+          initializeDefaultFiles();
+
+          // Wait a bit for the UI to update, then open the default file
+          setTimeout(() => {
+            if (Object.keys(fileSystem.html).length > 0) {
+              const firstHtml = Object.keys(fileSystem.html)[0];
+              console.log("Opening default file:", firstHtml);
+              openFile("html", firstHtml);
+              updatePreview();
+            }
+          }, 500);
+        }
+        // If user is logged in, data will be loaded via auth state change
+      }
+
+      // Helper function to enable fallback editor for editing
+      function enableFallbackEditor() {
+        if (fallbackEditor) {
+          fallbackEditor.disabled = false;
+          fallbackEditor.style.color = "#333";
+          fallbackEditor.style.fontStyle = "normal";
+        }
+      }
+
+      // Helper function to disable fallback editor
+      function disableFallbackEditor() {
+        if (fallbackEditor) {
+          fallbackEditor.disabled = true;
+          fallbackEditor.style.color = "#999";
+          fallbackEditor.style.fontStyle = "italic";
+        }
       }
 
       // Update file lists in sidebar
@@ -705,40 +1683,19 @@ h1 {
           return;
         }
 
-        // Create empty file with appropriate template
-        let template = "";
-        if (type === "html") {
-          template = `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>New Page</title>
-</head>
-<body>
-    <h1>New Page</h1>
-    <p>Start building your page here...</p>
-</body>
-</html>`;
-        } else if (type === "css") {
-          template = `/* ${fullFilename} */
+        // Create the file with appropriate template
+        fileSystem[type][fullFilename] = getDefaultContent(type, fullFilename);
 
-body {
-    /* Your styles here */
-}`;
-        } else if (type === "js") {
-          template = `// ${fullFilename}
+        console.log(`Created new file: ${fullFilename} (${type})`);
 
-document.addEventListener('DOMContentLoaded', function() {
-    // Your JavaScript code here
-});`;
-        }
-
-        fileSystem[type][fullFilename] = template;
+        // Update UI lists
         updateFileLists();
         updatePreviewSelect();
+
+        // Open the new file
         openFile(type, fullFilename);
         closeModal();
+        scheduleAutoSave();
       }
 
       function deleteFile(type, filename) {
@@ -747,7 +1704,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
           // Close tab if it's open
           const tabIndex = openTabs.findIndex(
-            (tab) => tab.name === filename && tab.type === type,
+            (tab) => tab.name === filename && tab.type === type
           );
           if (tabIndex !== -1) {
             closeTab(tabIndex);
@@ -759,16 +1716,16 @@ document.addEventListener('DOMContentLoaded', function() {
             currentFileType = null;
             if (useMonaco && monacoEditor) {
               monacoEditor.setValue(
-                "Select a file from the sidebar to start editing...",
+                "Select a file from the sidebar to start editing..."
               );
               monaco.editor.setModelLanguage(
                 monacoEditor.getModel(),
-                "plaintext",
+                "plaintext"
               );
             } else if (fallbackEditor) {
               fallbackEditor.value =
                 "Select a file from the sidebar to start editing...";
-              fallbackEditor.disabled = true;
+              disableFallbackEditor();
             }
             document.getElementById("current-file-label").textContent =
               "Select a file to edit";
@@ -778,46 +1735,93 @@ document.addEventListener('DOMContentLoaded', function() {
           updateFileLists();
           updatePreviewSelect();
           updatePreview();
+          scheduleAutoSave();
         }
       }
 
       function openFile(type, filename) {
         if (!isEditorReady) return;
 
+        console.log(`Opening file: ${filename} (${type})`);
+
+        // IMPORTANT: Save current file content before switching
+        if (
+          currentFile &&
+          currentFileType &&
+          fileSystem[currentFileType][currentFile] !== undefined
+        ) {
+          if (useMonaco && monacoEditor) {
+            const currentContent = monacoEditor.getValue();
+            fileSystem[currentFileType][currentFile] = currentContent;
+            console.log(
+              `Saved current file (${currentFile}):`,
+              currentContent.substring(0, 50) + "..."
+            );
+          } else if (fallbackEditor) {
+            const currentContent = fallbackEditor.value;
+            fileSystem[currentFileType][currentFile] = currentContent;
+            console.log(
+              `Saved current file (${currentFile}):`,
+              currentContent.substring(0, 50) + "..."
+            );
+          }
+        }
+
+        // Switch to new file
         currentFile = filename;
         currentFileType = type;
 
+        // Load the new file's content - ensure it exists
+        if (!fileSystem[type] || !fileSystem[type][filename]) {
+          console.error(`File not found: ${filename} in ${type}`);
+          // Create empty file if it doesn't exist
+          fileSystem[type][filename] = getDefaultContent(type, filename);
+        }
+
+        const fileContent = fileSystem[type][filename] || "";
+        console.log(
+          `Loading file content for ${filename}:`,
+          fileContent.substring(0, 50) + "..."
+        );
+
         if (useMonaco && monacoEditor) {
           // Set editor content and language for Monaco
-          monacoEditor.setValue(fileSystem[type][filename]);
-          const language = type === "js" ? "javascript" : type;
-          monaco.editor.setModelLanguage(monacoEditor.getModel(), language);
+          const model = monacoEditor.getModel();
+          if (model) {
+            model.setValue(fileContent);
+            monaco.editor.setModelLanguage(
+              model,
+              type === "js" ? "javascript" : type
+            );
 
-          // Trigger layout after content change
-          setTimeout(() => {
-            if (monacoEditor && useMonaco) {
-              try {
-                monacoEditor.layout();
-              } catch (error) {
-                console.error("Layout error:", error);
+            // Trigger layout after content change
+            setTimeout(() => {
+              if (monacoEditor && useMonaco) {
+                try {
+                  monacoEditor.layout();
+                } catch (error) {
+                  // Suppress layout errors
+                }
               }
-            }
-          }, 10);
+            }, 10);
+          }
         } else if (fallbackEditor) {
           // Set content for fallback editor
-          fallbackEditor.value = fileSystem[type][filename];
-          fallbackEditor.disabled = false;
+          fallbackEditor.value = fileContent;
+          enableFallbackEditor();
+          fallbackEditor.focus();
         }
 
         // Update UI
-        document.getElementById("current-file-label").textContent =
-          `${filename} (${type.toUpperCase()})`;
+        document.getElementById(
+          "current-file-label"
+        ).textContent = `${filename} (${type.toUpperCase()})`;
         document.getElementById("format-btn").style.display = "block";
         updateFileLists();
 
         // Add to tabs if not already open
         const existingTab = openTabs.find(
-          (tab) => tab.name === filename && tab.type === type,
+          (tab) => tab.name === filename && tab.type === type
         );
         if (!existingTab) {
           openTabs.push({ name: filename, type: type });
@@ -825,6 +1829,9 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         updateTabsActiveState();
+        updatePreview();
+
+        console.log(`File opened successfully: ${filename} (${type})`);
       }
 
       // Tab management
@@ -835,9 +1842,6 @@ document.addEventListener('DOMContentLoaded', function() {
         openTabs.forEach((tab, index) => {
           const tabElement = document.createElement("button");
           tabElement.className = "editor-tab";
-          if (tab.name === currentFile && tab.type === currentFileType) {
-            tabElement.classList.add("active");
-          }
           tabElement.innerHTML = `
             <span>${tab.name}</span>
             <button class="tab-close" onclick="event.stopPropagation(); closeTab(${index})">×</button>
@@ -866,6 +1870,17 @@ document.addEventListener('DOMContentLoaded', function() {
       }
 
       function closeTab(index) {
+        const tabToClose = openTabs[index];
+
+        // Save current file content before closing tab
+        if (currentFile && currentFileType) {
+          if (useMonaco && monacoEditor) {
+            fileSystem[currentFileType][currentFile] = monacoEditor.getValue();
+          } else if (fallbackEditor) {
+            fileSystem[currentFileType][currentFile] = fallbackEditor.value;
+          }
+        }
+
         openTabs.splice(index, 1);
         updateTabs();
 
@@ -875,31 +1890,29 @@ document.addEventListener('DOMContentLoaded', function() {
           currentFileType = null;
           if (useMonaco && monacoEditor) {
             monacoEditor.setValue(
-              "Select a file from the sidebar to start editing...",
+              "Select a file from the sidebar to start editing..."
             );
             monaco.editor.setModelLanguage(
               monacoEditor.getModel(),
-              "plaintext",
+              "plaintext"
             );
           } else if (fallbackEditor) {
             fallbackEditor.value =
               "Select a file from the sidebar to start editing...";
-            fallbackEditor.disabled = true;
+            disableFallbackEditor();
           }
           document.getElementById("current-file-label").textContent =
             "Select a file to edit";
           document.getElementById("format-btn").style.display = "none";
           updateFileLists();
-        } else if (currentFile && currentFileType) {
-          // Check if current file is still in tabs
-          const stillOpen = openTabs.find(
-            (tab) => tab.name === currentFile && tab.type === currentFileType,
-          );
-          if (!stillOpen && openTabs.length > 0) {
-            // Open the last tab
-            const lastTab = openTabs[openTabs.length - 1];
-            openFile(lastTab.type, lastTab.name);
-          }
+        } else if (
+          tabToClose &&
+          tabToClose.name === currentFile &&
+          tabToClose.type === currentFileType
+        ) {
+          // If we closed the currently active tab, open the last tab
+          const lastTab = openTabs[openTabs.length - 1];
+          openFile(lastTab.type, lastTab.name);
         }
       }
 
@@ -955,47 +1968,34 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (useMonaco && monacoEditor) {
           // Monaco Editor has built-in formatting
-          monacoEditor
-            .getAction("editor.action.formatDocument")
-            .run()
-            .catch(() => {
-              // If Monaco formatting fails, use fallback formatting
-              const content = monacoEditor.getValue();
-              const formatted = formatWithFallback(content, currentFileType);
-              if (formatted) {
-                monacoEditor.setValue(formatted);
-                fileSystem[currentFileType][currentFile] = formatted;
-              }
-            });
+          monacoEditor.getAction("editor.action.formatDocument").run();
         } else if (fallbackEditor) {
           // Use custom formatting for fallback editor
           const content = fallbackEditor.value;
-          const formatted = formatWithFallback(content, currentFileType);
-          if (formatted) {
+          let formatted;
+
+          try {
+            switch (currentFileType) {
+              case "html":
+                formatted = formatHTML(content);
+                break;
+              case "css":
+                formatted = formatCSS(content);
+                break;
+              case "js":
+                formatted = formatJS(content);
+                break;
+              default:
+                return;
+            }
+
             fallbackEditor.value = formatted;
             fileSystem[currentFileType][currentFile] = formatted;
             updatePreview();
+          } catch (error) {
+            console.error("Formatting error:", error);
+            alert("Error formatting file. Please check the syntax.");
           }
-        }
-      }
-
-      // Fallback formatting function
-      function formatWithFallback(content, type) {
-        try {
-          switch (type) {
-            case "html":
-              return formatHTML(content);
-            case "css":
-              return formatCSS(content);
-            case "js":
-              return formatJS(content);
-            default:
-              return content;
-          }
-        } catch (error) {
-          console.error("Formatting error:", error);
-          alert("Error formatting file. Please check the syntax.");
-          return content;
         }
       }
 
@@ -1108,6 +2108,25 @@ document.addEventListener('DOMContentLoaded', function() {
         return result.join("\n");
       }
 
+      // Debug function to check file system state
+      function debugFileSystem() {
+        console.log("=== FILE SYSTEM DEBUG ===");
+        console.log("Current file:", currentFile);
+        console.log("Current file type:", currentFileType);
+        console.log("HTML files:", Object.keys(fileSystem.html));
+        console.log("CSS files:", Object.keys(fileSystem.css));
+        console.log("JS files:", Object.keys(fileSystem.js));
+        console.log("Open tabs:", openTabs);
+
+        if (currentFile && currentFileType) {
+          console.log(
+            "Current file content length:",
+            fileSystem[currentFileType][currentFile]?.length || 0
+          );
+        }
+        console.log("=========================");
+      }
+
       // Modal event handlers
       document
         .getElementById("file-name-input")
@@ -1125,6 +2144,13 @@ document.addEventListener('DOMContentLoaded', function() {
             closeModal();
           }
         });
+
+      // Clean up on page unload
+      window.addEventListener("beforeunload", function () {
+        if (resizeObserver) {
+          resizeObserver.disconnect();
+        }
+      });
     </script>
   </body>
 </html>
